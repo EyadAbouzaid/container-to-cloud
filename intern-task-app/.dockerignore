@@ -1,0 +1,5 @@
+# Build context is this folder; only app/ is needed inside the image.
+k8s/
+README.md
+**/__pycache__
+**/*.pyc
