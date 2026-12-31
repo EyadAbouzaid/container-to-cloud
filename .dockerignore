@@ -1,0 +1,8 @@
+# The build context is the repo root; only app/ is needed inside the image.
+k8s/
+terraform/
+.github/
+README.md
+.gitignore
+**/__pycache__
+**/*.pyc
