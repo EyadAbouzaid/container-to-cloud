@@ -1,5 +1,11 @@
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
-*.tfvars
-!terraform.tfvars.example
+terraform.tfvars
+*.tfplan
+tfplan
+crash.log
+
+# Local
+.DS_Store
