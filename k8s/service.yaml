@@ -2,9 +2,18 @@ apiVersion: v1
 kind: Service
 metadata:
   name: deploy-lab
+  labels:
+    app: deploy-lab
 spec:
+  # ClusterIP on purpose: the verification steps use `kubectl port-forward`
+  # against this Service, so nothing has to be exposed on the host.
+  type: ClusterIP
   selector:
     app: deploy-lab
   ports:
-    - port: 80
-      targetPort: 5000
+    - name: http
+      port: 80
+      # Named port, so the Service follows the container's port name rather
+      # than repeating the number. It resolves to 5000.
+      targetPort: http
+      protocol: TCP
