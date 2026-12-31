@@ -1,28 +1,30 @@
-name: intern-task-app ci
+name: app ci
 
 on:
   pull_request:
     paths:
-      - "intern-task-app/**"
+      - "app/**"
+      - "Dockerfile"
+      - "k8s/**"
+      - ".github/workflows/app-ci.yml"
   push:
     branches: [main]
     paths:
-      - "intern-task-app/**"
+      - "app/**"
+      - "Dockerfile"
+      - "k8s/**"
+      - ".github/workflows/app-ci.yml"
 
 jobs:
   floor-check:
-    # Syntax/schema only — never builds a cluster, never deploys, never
-    # judges correctness. Confirms the Dockerfile builds and the k8s YAML
-    # is schema-valid; nothing more. The real review is a human's.
+    # Builds the image and checks the manifests against the Kubernetes
+    # schema. No cluster is created and nothing is deployed.
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: intern-task-app
     steps:
       - uses: actions/checkout@v4
 
       - name: Dockerfile builds
-        run: docker build -t intern-task-app:ci .
+        run: docker build -t deploy-lab:ci .
 
       - name: Install kubeconform
         run: |
