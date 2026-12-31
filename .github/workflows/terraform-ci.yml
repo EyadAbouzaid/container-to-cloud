@@ -1,0 +1,35 @@
+name: deploy-lab-terraform ci
+
+on:
+  pull_request:
+    paths:
+      - "deploy-lab-terraform/**"
+      - ".github/workflows/deploy-lab-terraform-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "deploy-lab-terraform/**"
+      - ".github/workflows/deploy-lab-terraform-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy-lab-terraform/terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.12.0"
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: terraform init -backend=false
+
+      - name: Validate
+        run: terraform validate
