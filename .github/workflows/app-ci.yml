@@ -1,0 +1,35 @@
+name: app ci
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "Dockerfile"
+      - "k8s/**"
+      - ".github/workflows/app-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "Dockerfile"
+      - "k8s/**"
+      - ".github/workflows/app-ci.yml"
+
+jobs:
+  floor-check:
+    # Builds the image and checks the manifests against the Kubernetes
+    # schema. No cluster is created and nothing is deployed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dockerfile builds
+        run: docker build -t deploy-lab:ci .
+
+      - name: Install kubeconform
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          sudo mv kubeconform /usr/local/bin/
+
+      - name: Kubernetes manifests are schema-valid
+        run: kubeconform -summary -strict k8s/
