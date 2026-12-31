@@ -2,7 +2,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: deploy-lab
+  labels:
+    app: deploy-lab
 spec:
+  replicas: 2
   selector:
     matchLabels:
       app: deploy-lab
@@ -11,17 +14,56 @@ spec:
       labels:
         app: deploy-lab
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: app
+        - name: deploy-lab
           image: deploy-lab:local
-          imagePullPolicy: Never
+          # The image only ever exists on the node (docker build + kind load),
+          # so there is nothing to pull. IfNotPresent uses the local image and
+          # only falls back to a pull attempt if it is genuinely missing, which
+          # gives a visible ImagePullBackOff instead of a silent failure.
+          imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 5000
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "5000"
+          # Both probes hit the same endpoint the app serves for exactly this
+          # purpose. Readiness gates Service traffic; liveness restarts a wedged
+          # process. Liveness starts later so a slow first boot is not killed.
           readinessProbe:
             httpGet:
               path: /healthz
-              port: 5000
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /healthz
-              port: 5000
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

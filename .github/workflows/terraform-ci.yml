@@ -1,35 +1,74 @@
-name: deploy-lab-terraform ci
+name: terraform ci
 
 on:
   pull_request:
     paths:
-      - "deploy-lab-terraform/**"
-      - ".github/workflows/deploy-lab-terraform-ci.yml"
+      - "terraform/**"
+      # Without this, a PR that only changes this workflow never runs it - the
+      # pipeline that is supposed to validate the pipeline stays untested.
+      - ".github/workflows/terraform-ci.yml"
   push:
     branches: [main]
     paths:
-      - "deploy-lab-terraform/**"
-      - ".github/workflows/deploy-lab-terraform-ci.yml"
+      - "terraform/**"
+      - ".github/workflows/terraform-ci.yml"
   workflow_dispatch:
+
+# Read-only: this job only reads the repo.
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # No AWS account is used anywhere here. These are the same fake values the
+  # README uses; the provider's three skip_* arguments (providers.tf) mean
+  # nothing ever reaches AWS, even during plan.
+  AWS_ACCESS_KEY_ID: fake
+  AWS_SECRET_ACCESS_KEY: fake
+  AWS_DEFAULT_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "0"
+
+defaults:
+  run:
+    # Every terraform command runs where the configuration actually is. Running
+    # them from the repo root was one of the original bugs.
+    working-directory: terraform
 
 jobs:
   validate:
+    name: fmt / init / validate / plan
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: deploy-lab-terraform/terraform
     steps:
       - uses: actions/checkout@v4
 
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.12.0"
+          terraform_wrapper: false
 
-      - name: Format check
-        run: terraform fmt -check -recursive
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive -diff
 
-      - name: Init
-        run: terraform init -backend=false
+      # validate needs the providers initialised first; -backend=false keeps it
+      # off any remote state, which is what a CI check should do.
+      - name: terraform init
+        run: terraform init -backend=false -input=false -no-color
 
-      - name: Validate
-        run: terraform validate
+      - name: terraform validate
+        run: terraform validate -no-color
+
+      # The step that actually proves the module resolves: a real plan against
+      # fake credentials, offline. ssh_cidr has no default on purpose (there is
+      # no sane default for somebody's IP), so CI has to pass one; 203.0.113.10/32
+      # is the RFC 5737 documentation range, never a real address.
+      - name: terraform plan
+        run: >-
+          terraform plan -input=false -lock=false -no-color -out=tfplan
+          -var="ssh_cidr=203.0.113.10/32"
+
+      - name: terraform show (plan summary)
+        run: terraform show -no-color tfplan | tail -n 40
