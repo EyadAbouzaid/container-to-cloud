@@ -1,4 +1,4 @@
-# k8s-ec2-deploy-lab
+# container-to-cloud
 
 A small Python HTTP service, packaged once and deployed two ways: to a local
 Kubernetes cluster, and to an AWS EC2 instance that Terraform provisions
