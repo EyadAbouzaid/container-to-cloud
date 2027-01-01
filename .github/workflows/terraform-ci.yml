@@ -1,15 +1,15 @@
-name: deploy-lab-terraform ci
+name: terraform ci
 
 on:
   pull_request:
     paths:
-      - "deploy-lab-terraform/**"
-      - ".github/workflows/deploy-lab-terraform-ci.yml"
+      - "terraform/**"
+      - ".github/workflows/terraform-ci.yml"
   push:
     branches: [main]
     paths:
-      - "deploy-lab-terraform/**"
-      - ".github/workflows/deploy-lab-terraform-ci.yml"
+      - "terraform/**"
+      - ".github/workflows/terraform-ci.yml"
   workflow_dispatch:
 
 jobs:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: deploy-lab-terraform/terraform
+        working-directory: terraform
     steps:
       - uses: actions/checkout@v4
 
